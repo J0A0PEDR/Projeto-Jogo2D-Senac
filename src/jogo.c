@@ -370,7 +370,6 @@ void desenharTextoGrande(ALLEGRO_FONT *fonte, const char *texto,
 }
 
 void desenharFundoMenu(int quadros) {
-    al_clear_to_color(al_map_rgb(8, 12, 29));
 
     // Estrelas fixas com cintilacao discreta.
     for (int i = 0; i < 65; i++) {
@@ -408,6 +407,46 @@ void desenharFundoMenu(int quadros) {
         }
     }
     al_draw_line(0, 557, LARGURA, 557, al_map_rgb(32, 105, 138), 2);
+}
+
+// Preenche as faixas laterais que aparecem em telas widescreen.
+// A area de jogo continua com a proporcao original de 800 x 600.
+void desenharLaterais(float deslocamento_x, float deslocamento_y, float escala) {
+    float campo_esquerdo = deslocamento_x;
+    float campo_direito = deslocamento_x + LARGURA * escala;
+    float altura_tela = (float)JANELA_ALTURA;
+    float largura_tela = (float)JANELA_LARGURA;
+
+    // Fundo de toda a janela antes de aplicar a escala do jogo.
+    al_draw_filled_rectangle(0, 0, largura_tela, altura_tela,
+                             al_map_rgb(8, 12, 29));
+    for (int lado = 0; lado < 2; lado++) {
+        float inicio = lado == 0 ? 0.0f : campo_direito;
+        float fim = lado == 0 ? campo_esquerdo : largura_tela;
+        float largura = fim - inicio;
+        if (largura <= 1.0f) continue;
+
+        al_draw_filled_rectangle(inicio, 0, fim, altura_tela,
+                                 al_map_rgb(11, 20, 39));
+        for (int i = 0; i < 16; i++) {
+            float x = inicio + 7 + (float)((i * 41) % (int)(largura > 10 ? largura - 10 : 1));
+            float y = 35.0f + (float)((i * 89) % 360);
+            al_draw_filled_circle(x, y, 1.2f, al_map_rgb(67, 107, 152));
+        }
+        for (int i = 0; i < 7; i++) {
+            float x1 = inicio + i * (largura / 7.0f);
+            float topo = altura_tela - 105.0f - (float)((i * 37) % 100);
+            float x2 = inicio + (i + 1) * (largura / 7.0f) - 3;
+            al_draw_filled_rectangle(x1, topo, x2, altura_tela,
+                                     al_map_rgb(23, 38, 62));
+        }
+    }
+    al_draw_line(campo_esquerdo, deslocamento_y,
+                 campo_esquerdo, deslocamento_y + ALTURA * escala,
+                 al_map_rgb(54, 112, 150), 2.0f);
+    al_draw_line(campo_direito, deslocamento_y,
+                 campo_direito, deslocamento_y + ALTURA * escala,
+                 al_map_rgb(54, 112, 150), 2.0f);
 }
 
 void desenharBotaoMenu(ALLEGRO_FONT *fonte, float x1, float y1, float x2,
@@ -476,6 +515,8 @@ int executar_jogo(void) {
     float escala = escala_x < escala_y ? escala_x : escala_y;
     float deslocamento_x = (JANELA_LARGURA - LARGURA * escala) / 2.0f;
     float deslocamento_y = (JANELA_ALTURA - ALTURA * escala) / 2.0f;
+    ALLEGRO_TRANSFORM transformacao_padrao;
+    al_identity_transform(&transformacao_padrao);
     ALLEGRO_TRANSFORM transformacao_jogo;
     al_build_transform(&transformacao_jogo,
                        deslocamento_x, deslocamento_y, escala, escala, 0.0f);
@@ -686,7 +727,9 @@ int executar_jogo(void) {
 
         if (redesenhar && al_is_event_queue_empty(fila)) {
             redesenhar = false;
+            al_use_transform(&transformacao_padrao);
             al_clear_to_color(al_map_rgb(8, 12, 29));
+            desenharLaterais(deslocamento_x, deslocamento_y, escala);
             al_use_transform(&transformacao_jogo);
 
             if (estado == MENU) {
@@ -809,10 +852,15 @@ int executar_jogo(void) {
                 snprintf(texto_vida, sizeof texto_vida, "%d%%", vida_cidade);
 
                 desenharFundoMenu(quadros_menu);
-                al_draw_filled_rounded_rectangle(68, 24, 732, 577,
-                    15, 15, al_map_rgb(12, 22, 40));
-                al_draw_rounded_rectangle(68, 24, 732, 577,
-                    15, 15, al_map_rgb(53, 145, 177), 2);
+                // Moldura central com margens uniformes e sombra discreta.
+                al_draw_filled_rounded_rectangle(75, 32, 725, 577,
+                    18, 18, al_map_rgb(4, 9, 22));
+                al_draw_filled_rounded_rectangle(75, 27, 725, 572,
+                    18, 18, al_map_rgb(12, 22, 40));
+                al_draw_rounded_rectangle(75, 27, 725, 572,
+                    18, 18, al_map_rgb(53, 145, 177), 2);
+                al_draw_rounded_rectangle(79, 31, 721, 568,
+                    15, 15, al_map_rgb(30, 68, 92), 1);
                 al_draw_line(94, 69, 706, 69, al_map_rgb(54, 92, 120), 1);
 
                 desenharTextoGrande(fonte, "FIM DE JOGO", 400, 37, 2.7f,
