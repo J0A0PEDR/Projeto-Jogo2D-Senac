@@ -302,21 +302,23 @@ void criarMeteoroFundo(MeteoroFundo *m, bool no_topo) {
 
 void desenharFundoPartida(const MeteoroFundo meteoros_fundo[], int quadros) {
     // Ceu noturno em faixas suaves.
-    al_draw_filled_rectangle(0, 0, LARGURA, 175, al_map_rgb(10, 17, 38));
-    al_draw_filled_rectangle(0, 175, LARGURA, 330, al_map_rgb(15, 24, 48));
-    al_draw_filled_rectangle(0, 330, LARGURA, 460, al_map_rgb(22, 34, 57));
+    al_draw_filled_rectangle(-200, 0, LARGURA + 200, 175, al_map_rgb(10, 17, 38));
+    al_draw_filled_rectangle(-200, 175, LARGURA + 200, 330, al_map_rgb(15, 24, 48));
+    al_draw_filled_rectangle(-200, 330, LARGURA + 200, 600, al_map_rgb(22, 34, 57));
 
     // Estrelas discretas, sem atrapalhar as contas dos meteoros.
     for (int i = 0; i < 42; i++) {
         float x = (float)((i * 173 + 47) % LARGURA);
         float y = (float)((i * 89 + 13) % 365);
         int brilho = 75 + ((quadros / 24 + i) % 3) * 15;
-        al_draw_filled_circle(x, y, 0.8f,
-            al_map_rgb(brilho, brilho + 8, brilho + 22));
+        for (int repeticao = -1; repeticao <= 1; repeticao++) {
+            al_draw_filled_circle(x + repeticao * LARGURA, y, 0.8f,
+                al_map_rgb(brilho, brilho + 8, brilho + 22));
+        }
     }
 
     // Primeira camada de edificios, mais escura e distante.
-    for (int i = 0; i < 21; i++) {
+    for (int i = -4; i < 26; i++) {
         float x = (float)(i * 40 - 5);
         float topo = 425.0f - (float)((i * 41 + 22) % 100);
         al_draw_filled_rectangle(x, topo, x + 35, 530,
@@ -324,7 +326,7 @@ void desenharFundoPartida(const MeteoroFundo meteoros_fundo[], int quadros) {
     }
 
     // Segunda camada com algumas janelas iluminadas.
-    for (int i = 0; i < 15; i++) {
+    for (int i = -3; i < 20; i++) {
         float x = (float)(i * 56 - 7);
         float topo = 480.0f - (float)((i * 53 + 17) % 95);
         al_draw_filled_rectangle(x, topo, x + 48, 535,
@@ -341,17 +343,26 @@ void desenharFundoPartida(const MeteoroFundo meteoros_fundo[], int quadros) {
         }
     }
 
+    // Solo continuo por toda a largura da janela ampliada.
+    al_draw_filled_rectangle(-200, 530, LARGURA + 200, ALTURA,
+        al_map_rgb(35, 35, 45));
+    al_draw_line(-200, 530, LARGURA + 200, 530,
+        al_map_rgb(48, 88, 117), 2);
+
     // Rastros pequenos, atras dos meteoros com contas.
     for (int i = 0; i < MAX_METEOROS_FUNDO; i++) {
         const MeteoroFundo *m = &meteoros_fundo[i];
         if (m->y < -15 || m->y > 475) continue;
-        al_draw_line(m->x - m->desvio * 28.0f,
-            m->y - m->velocidade * 13.0f,
-            m->x, m->y, al_map_rgb(119, 62, 37), 1.4f);
-        al_draw_filled_circle(m->x, m->y, m->tamanho,
-            al_map_rgb(232, 142, 75));
-        al_draw_filled_circle(m->x - 0.4f, m->y - 0.4f,
-            m->tamanho * 0.4f, al_map_rgb(255, 205, 122));
+        for (int repeticao = -1; repeticao <= 1; repeticao++) {
+            float x = m->x + repeticao * LARGURA;
+            al_draw_line(x - m->desvio * 28.0f,
+                m->y - m->velocidade * 13.0f,
+                x, m->y, al_map_rgb(119, 62, 37), 1.4f);
+            al_draw_filled_circle(x, m->y, m->tamanho,
+                al_map_rgb(232, 142, 75));
+            al_draw_filled_circle(x - 0.4f, m->y - 0.4f,
+                m->tamanho * 0.4f, al_map_rgb(255, 205, 122));
+        }
     }
 }
 
@@ -667,14 +678,16 @@ int executar_jogo(void) {
                 laser.tempo_vida--;
             }
 
-            if (estado == JOGANDO) {
+            if (estado == JOGANDO || estado == GAME_OVER) {
                 for (int i = 0; i < MAX_METEOROS_FUNDO; i++) {
                     meteoros_fundo[i].x += meteoros_fundo[i].desvio;
                     meteoros_fundo[i].y += meteoros_fundo[i].velocidade;
                     if (meteoros_fundo[i].y > 475 || meteoros_fundo[i].x > LARGURA + 15)
                         criarMeteoroFundo(&meteoros_fundo[i], true);
                 }
+            }
 
+            if (estado == JOGANDO) {
                 timer_spawn++;
                 int intervalo = (nivel == 1) ? 240 : (nivel == 2) ? 180 : 120;
 
@@ -851,12 +864,12 @@ int executar_jogo(void) {
                 snprintf(texto_precisao, sizeof texto_precisao, "%.1f%%", precisao);
                 snprintf(texto_vida, sizeof texto_vida, "%d%%", vida_cidade);
 
-                desenharFundoMenu(quadros_menu);
-                // Moldura central com margens uniformes e sombra discreta.
+                desenharFundoPartida(meteoros_fundo, quadros_menu);
+                // Painel de resultado sobre o mesmo cenario da partida.
                 al_draw_filled_rounded_rectangle(75, 32, 725, 577,
                     18, 18, al_map_rgb(4, 9, 22));
                 al_draw_filled_rounded_rectangle(75, 27, 725, 572,
-                    18, 18, al_map_rgb(12, 22, 40));
+                    18, 18, al_map_rgba(12, 22, 40, 235));
                 al_draw_rounded_rectangle(75, 27, 725, 572,
                     18, 18, al_map_rgb(53, 145, 177), 2);
                 al_draw_rounded_rectangle(79, 31, 721, 568,
