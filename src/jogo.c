@@ -624,7 +624,13 @@ int executar_jogo(void) {
         }
         else if (ev.type == ALLEGRO_EVENT_KEY_CHAR) {
             if (estado == JOGANDO) {
-                if (ev.keyboard.unichar >= '0' && ev.keyboard.unichar <= '9' && input_pos < 10) {
+                if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
+                    estado = DIFICULDADE;
+                    input_pos = 0;
+                    input_texto[0] = '\0';
+                    laser.tempo_vida = 0;
+                    if (som_tecla) al_play_sample(som_tecla, 0.6f, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+                } else if (ev.keyboard.unichar >= '0' && ev.keyboard.unichar <= '9' && input_pos < 10) {
                     input_texto[input_pos++] = (char)ev.keyboard.unichar;
                     input_texto[input_pos] = '\0';
                     if (som_tecla) al_play_sample(som_tecla, 0.4f, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
@@ -844,6 +850,8 @@ int executar_jogo(void) {
 
                 al_draw_textf(fonte, al_map_rgb(255, 255, 255), 20, 20, 0, "VIDA CIDADE: %d%%", vida_cidade);
                 al_draw_textf(fonte, al_map_rgb(255, 215, 0), 20, 40, 0, "PONTOS: %d", pontos_totais);
+                al_draw_text(fonte, al_map_rgb(170, 205, 229), LARGURA - 20, 20,
+                    ALLEGRO_ALIGN_RIGHT, "ESC: ESCOLHER DIFICULDADE");
 
                 al_draw_filled_rectangle(300, ALTURA - 45, 500, ALTURA - 15, al_map_rgb(20, 20, 30));
                 al_draw_rectangle(300, ALTURA - 45, 500, ALTURA - 15, al_map_rgb(100, 200, 255), 2);
