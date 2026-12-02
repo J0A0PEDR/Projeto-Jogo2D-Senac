@@ -13,7 +13,9 @@
 
 #define LARGURA 800
 #define ALTURA 600
-#define MAX_METEOROS 8
+#define JANELA_LARGURA 1280
+#define JANELA_ALTURA 720
+#define MAX_METEOROS 4
 #define MAX_EXPLOSOES 15
 #define MAX_HISTORICO 100
 #define MAX_METEOROS_FUNDO 24
@@ -211,17 +213,17 @@ void gerarConta(Meteoro *m, int nivel) {
     if (nivel == 1) {
         m->num1 = (rand() % 10) + 1;
         m->num2 = (rand() % 10) + 1;
-        m->velocidade = 1.2f + ((rand() % 10) / 10.0f);
+        m->velocidade = 0.6f + ((rand() % 10) / 20.0f);
         m->pontos = 10;
     } else if (nivel == 2) {
         m->num1 = (rand() % 20) + 5;
         m->num2 = (rand() % 15) + 1;
-        m->velocidade = 1.8f + ((rand() % 10) / 10.0f);
+        m->velocidade = 0.9f + ((rand() % 10) / 20.0f);
         m->pontos = 20;
     } else {
         m->num1 = (rand() % 30) + 10;
         m->num2 = (rand() % 20) + 2;
-        m->velocidade = 2.4f + ((rand() % 10) / 10.0f);
+        m->velocidade = 1.2f + ((rand() % 10) / 20.0f);
         m->pontos = 30;
     }
 
@@ -361,6 +363,7 @@ void desenharTextoGrande(ALLEGRO_FONT *fonte, const char *texto,
     al_identity_transform(&atual);
     al_scale_transform(&atual, escala, escala);
     al_translate_transform(&atual, x, y);
+    al_compose_transform(&atual, &anterior);
     al_use_transform(&atual);
     al_draw_text(fonte, cor, 0, 0, ALLEGRO_ALIGN_CENTER, texto);
     al_use_transform(&anterior);
@@ -466,7 +469,16 @@ int executar_jogo(void) {
     ALLEGRO_SAMPLE *som_explosao = audio_ok ? criarSomExplosao() : NULL;
     ALLEGRO_SAMPLE *som_gameover = audio_ok ? criarSomGameOver() : NULL;
 
-    ALLEGRO_DISPLAY *display = al_create_display(LARGURA, ALTURA);
+    ALLEGRO_DISPLAY *display = al_create_display(JANELA_LARGURA, JANELA_ALTURA);
+
+    float escala_x = (float)JANELA_LARGURA / (float)LARGURA;
+    float escala_y = (float)JANELA_ALTURA / (float)ALTURA;
+    float escala = escala_x < escala_y ? escala_x : escala_y;
+    float deslocamento_x = (JANELA_LARGURA - LARGURA * escala) / 2.0f;
+    float deslocamento_y = (JANELA_ALTURA - ALTURA * escala) / 2.0f;
+    ALLEGRO_TRANSFORM transformacao_jogo;
+    al_build_transform(&transformacao_jogo,
+                       deslocamento_x, deslocamento_y, escala, escala, 0.0f);
     ALLEGRO_EVENT_QUEUE *fila = al_create_event_queue();
     ALLEGRO_TIMER *timer = al_create_timer(1.0 / 60.0);
     ALLEGRO_FONT *fonte = al_create_builtin_font();
@@ -514,14 +526,14 @@ int executar_jogo(void) {
             rodando = false;
         }
         else if (ev.type == ALLEGRO_EVENT_MOUSE_AXES) {
-            mouse_x = ev.mouse.x;
-            mouse_y = ev.mouse.y;
+            mouse_x = (int)((ev.mouse.x - deslocamento_x) / escala);
+            mouse_y = (int)((ev.mouse.y - deslocamento_y) / escala);
         }
         else if (ev.type == ALLEGRO_EVENT_MOUSE_BUTTON_DOWN) {
-            mouse_x = ev.mouse.x;
-            mouse_y = ev.mouse.y;
-            int mx = ev.mouse.x;
-            int my = ev.mouse.y;
+            int mx = (int)((ev.mouse.x - deslocamento_x) / escala);
+            int my = (int)((ev.mouse.y - deslocamento_y) / escala);
+            mouse_x = mx;
+            mouse_y = my;
 
             if (estado == MENU) {
                 if (mx >= 285 && mx <= 515 && my >= 315 && my <= 375) {
@@ -623,7 +635,7 @@ int executar_jogo(void) {
                 }
 
                 timer_spawn++;
-                int intervalo = (nivel == 1) ? 120 : (nivel == 2) ? 95 : 75;
+                int intervalo = (nivel == 1) ? 240 : (nivel == 2) ? 180 : 120;
 
                 if (timer_spawn >= intervalo) {
                     timer_spawn = 0;
@@ -674,7 +686,8 @@ int executar_jogo(void) {
 
         if (redesenhar && al_is_event_queue_empty(fila)) {
             redesenhar = false;
-            al_clear_to_color(al_map_rgb(15, 18, 30));
+            al_clear_to_color(al_map_rgb(8, 12, 29));
+            al_use_transform(&transformacao_jogo);
 
             if (estado == MENU) {
                 desenharFundoMenu(quadros_menu);
