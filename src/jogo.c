@@ -622,15 +622,18 @@ int executar_jogo(void) {
                 }
             }
         }
+        else if (ev.type == ALLEGRO_EVENT_KEY_DOWN) {
+            if (estado == JOGANDO && ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
+                estado = DIFICULDADE;
+                input_pos = 0;
+                input_texto[0] = '\0';
+                laser.tempo_vida = 0;
+                if (som_tecla) al_play_sample(som_tecla, 0.6f, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
+            }
+        }
         else if (ev.type == ALLEGRO_EVENT_KEY_CHAR) {
             if (estado == JOGANDO) {
-                if (ev.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
-                    estado = DIFICULDADE;
-                    input_pos = 0;
-                    input_texto[0] = '\0';
-                    laser.tempo_vida = 0;
-                    if (som_tecla) al_play_sample(som_tecla, 0.6f, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
-                } else if (ev.keyboard.unichar >= '0' && ev.keyboard.unichar <= '9' && input_pos < 10) {
+                if (ev.keyboard.unichar >= '0' && ev.keyboard.unichar <= '9' && input_pos < 10) {
                     input_texto[input_pos++] = (char)ev.keyboard.unichar;
                     input_texto[input_pos] = '\0';
                     if (som_tecla) al_play_sample(som_tecla, 0.4f, 0.0f, 1.0f, ALLEGRO_PLAYMODE_ONCE, NULL);
